@@ -456,8 +456,8 @@
 
   <div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
     <div class="modal-sheet">
-      <h2 class="modal-title" id="installModalTitle">아이폰 바탕화면에 앱 추가하기</h2>
-      <ol class="modal-steps">
+      <h2 class="modal-title" id="installModalTitle">바탕화면에 앱 추가하기</h2>
+      <ol class="modal-steps" id="installModalSteps">
         <li>이 페이지를 <strong>Safari</strong>에서 열어 주세요.</li>
         <li>화면 아래(또는 위)의 <strong>공유 버튼(□↑)</strong>을 누르세요.</li>
         <li>목록을 내려 <strong>‘홈 화면에 추가’</strong>를 선택하면 바탕화면에 아이콘이 생깁니다.</li>
@@ -559,6 +559,8 @@
       const fontUpBtn = document.getElementById("fontUpBtn");
       const installBtn = document.getElementById("installBtn");
       const installModal = document.getElementById("installModal");
+      const installModalTitle = document.getElementById("installModalTitle");
+      const installModalSteps = document.getElementById("installModalSteps");
       const closeModalBtn = document.getElementById("closeModalBtn");
       const chapPills = document.getElementById("chapPills");
       const contentArea = document.getElementById("contentArea");
@@ -583,6 +585,19 @@
           await deferredPrompt.userChoice;
           deferredPrompt = null;
           return;
+        }
+        const ua = navigator.userAgent || "";
+        if (/Android/i.test(ua)) {
+          installModalTitle.textContent = "안드로이드 바탕화면에 앱 추가하기";
+          installModalSteps.innerHTML =
+            "<li><strong>Chrome</strong>에서는 오른쪽 위 <strong>⋮</strong> 메뉴 → <strong>‘홈 화면에 추가’</strong>(또는 <strong>‘앱 설치’</strong>)를 누르세요.</li>" +
+            "<li><strong>삼성 인터넷</strong>에서는 오른쪽 아래 <strong>≡</strong> 메뉴 → <strong>‘현재 페이지 추가’</strong> → <strong>‘홈 화면’</strong>을 누르세요.</li>";
+        } else {
+          installModalTitle.textContent = "아이폰 바탕화면에 앱 추가하기";
+          installModalSteps.innerHTML =
+            "<li>이 페이지를 <strong>Safari</strong>에서 열어 주세요.</li>" +
+            "<li>화면 아래(또는 위)의 <strong>공유 버튼(□↑)</strong>을 누르세요.</li>" +
+            "<li>목록을 내려 <strong>‘홈 화면에 추가’</strong>를 선택하면 바탕화면에 아이콘이 생깁니다.</li>";
         }
         installModal.classList.add("open");
       });
