@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="하루 두 장" />
+  <meta name="theme-color" content="#FAF7F0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#161411" media="(prefers-color-scheme: dark)" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <title>하루 두 장 성경</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF7F0;
+      --surface: #F3EDE0;
+      --surface-2: #EAE1CE;
+      --text: #231F1A;
+      --text-muted: #766D5F;
+      --accent: #8B3A2B;
+      --accent-soft: rgba(139, 58, 43, 0.1);
+      --done: #3E5C4B;
+      --done-soft: rgba(62, 92, 75, 0.12);
+      --border: #E2D9C8;
+      --verse-num: #9A8B76;
+      --font-serif: "Hahmlet", Georgia, serif;
+      --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+      --reading-size: 20px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161411;
+        --surface: #201D18;
+        --surface-2: #2A2620;
+        --text: #EAE2D3;
+        --text-muted: #9B9283;
+        --accent: #D97E6B;
+        --accent-soft: rgba(217, 126, 107, 0.14);
+        --done: #78A88D;
+        --done-soft: rgba(120, 168, 141, 0.15);
+        --border: #332E27;
+        --verse-num: #8C8272;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 20px calc(52px + env(safe-area-inset-bottom));
+    }
+
+    .header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: -0.01em;
+    }
+
+    .streak-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--done);
+      background: var(--done-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .date-line {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .main-title {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .right-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      transform: none;
+    }
+
+    .btn-today {
+      color: var(--accent);
+      border-color: var(--accent-soft);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .btn-install {
+      color: var(--bg);
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .chap-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .chap-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .chap-pill.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .chapter-block {
+      margin-bottom: 36px;
+    }
+
+    .chapter-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chapter-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .chapter-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .verses {
+      font-family: var(--font-serif);
+      font-size: var(--reading-size);
+      line-height: 1.85;
+      letter-spacing: -0.01em;
+    }
+
+    .verse {
+      margin: 0 0 10px 0;
+      word-break: keep-all;
+    }
+
+    .verse-num {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--verse-num);
+      margin-right: 7px;
+      vertical-align: 1px;
+      user-select: none;
+    }
+
+    .complete-box {
+      margin-top: 28px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .complete-box.done {
+      background: var(--done-soft);
+      border-color: var(--done);
+    }
+
+    .complete-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .complete-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .complete-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .complete-btn {
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .complete-btn:active {
+      transform: scale(0.96);
+    }
+
+    .complete-box.done .complete-btn {
+      background: var(--done);
+      border-color: var(--done);
+    }
+
+    .stamp-wrap {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      color: var(--done);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .complete-box.done + .stamp-wrap {
+      display: flex;
+    }
+
+    .loading, .error-box {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .error-box button {
+      margin-top: 12px;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 홈 화면 추가 안내 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+    }
+
+    .modal-steps {
+      margin: 0 0 16px 0;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .modal-steps li {
+      margin-bottom: 4px;
+    }
+
+    .modal-close {
+      width: 100%;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="meta-row">
+        <span class="badge">새번역 · 하루 두 장</span>
+        <span class="streak-badge" id="streakBadge">통독 0일</span>
+      </div>
+      <div class="date-line" id="dateLine">불러오는 중...</div>
+      <h1 class="main-title" id="mainTitle">하루 두 장 성경</h1>
+    </header>
+
+    <section class="controls" aria-label="날짜 및 글자 크기 조절">
+      <div class="nav-group">
+        <button class="btn" id="prevBtn" type="button">이전 날</button>
+        <button class="btn btn-today" id="todayBtn" type="button">오늘</button>
+        <button class="btn" id="nextBtn" type="button">다음 날</button>
+      </div>
+      <div class="right-tools">
+        <button class="btn" id="fontDownBtn" type="button" aria-label="글자 작게">가-</button>
+        <button class="btn" id="fontUpBtn" type="button" aria-label="글자 크게">가+</button>
+        <button class="btn btn-install" id="installBtn" type="button">📲 홈 화면 추가</button>
+      </div>
+    </section>
+
+    <nav class="chap-pills" id="chapPills" aria-label="오늘의 장 바로가기"></nav>
+
+    <div id="contentArea">
+      <div class="loading">말씀을 불러오는 중입니다...</div>
+    </div>
+
+    <section class="complete-box" id="completeBox" style="display: none;">
+      <div class="complete-info">
+        <div class="complete-title" id="completeTitle">오늘의 두 장 읽기</div>
+        <div class="complete-desc" id="completeDesc">다 읽으셨으면 아래 버튼을 눌러 표시해 두세요.</div>
+      </div>
+      <button class="complete-btn" id="completeBtn" type="button">읽기 완료</button>
+    </section>
+    <div class="stamp-wrap" id="stampWrap">
+      <span>✓ 오늘 말씀 통독 완료</span>
+    </div>
+
+    <p class="footer-note">표준새번역 성경 · 매일 자정 다음 두 장으로 넘어갑니다.</p>
+  </main>
+
+  <div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-sheet">
+      <h2 class="modal-title" id="installModalTitle">아이폰 바탕화면에 앱 추가하기</h2>
+      <ol class="modal-steps">
+        <li>이 페이지를 <strong>Safari</strong>에서 열어 주세요.</li>
+        <li>화면 아래(또는 위)의 <strong>공유 버튼(□↑)</strong>을 누르세요.</li>
+        <li>목록을 내려 <strong>‘홈 화면에 추가’</strong>를 선택하면 바탕화면에 아이콘이 생깁니다.</li>
+      </ol>
+      <button class="modal-close" id="closeModalBtn" type="button">확인</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      const FONT_SIZES = [16, 18, 20, 22, 24];
+      let fontIdx = parseInt(localStorage.getItem("font_size_idx") || "2", 10);
+      if (isNaN(fontIdx) || fontIdx < 0 || fontIdx >= FONT_SIZES.length) fontIdx = 2;
+
+      function applyFontSize() {
+        document.documentElement.style.setProperty("--reading-size", FONT_SIZES[fontIdx] + "px");
+      }
+      applyFontSize();
+
+      // 성경 66권 (책 번호 1~66, 한국어 책명, 장 수)
+      const BIBLE_BOOKS = [
+        [1, "창세기", 50], [2, "출애굽기", 40], [3, "레위기", 27], [4, "민수기", 36],
+        [5, "신명기", 34], [6, "여호수아", 24], [7, "사사기", 21], [8, "룻기", 4],
+        [9, "사무엘상", 31], [10, "사무엘하", 24], [11, "열왕기상", 22], [12, "열왕기하", 25],
+        [13, "역대상", 29], [14, "역대하", 36], [15, "에스라", 10], [16, "느헤미야", 13],
+        [17, "에스더", 10], [18, "욥기", 42], [19, "시편", 150], [20, "잠언", 31],
+        [21, "전도서", 12], [22, "아가", 8], [23, "이사야", 66], [24, "예레미야", 52],
+        [25, "예레미야애가", 5], [26, "에스겔", 48], [27, "다니엘", 12], [28, "호세아", 14],
+        [29, "요엘", 3], [30, "아모스", 9], [31, "오바댜", 1], [32, "요나", 4],
+        [33, "미가", 7], [34, "나훔", 3], [35, "하박국", 3], [36, "스바냐", 3],
+        [37, "학개", 2], [38, "스가랴", 14], [39, "말라기", 4],
+        [40, "마태복음", 28], [41, "마가복음", 16], [42, "누가복음", 24], [43, "요한복음", 21],
+        [44, "사도행전", 28], [45, "로마서", 16], [46, "고린도전서", 16], [47, "고린도후서", 13],
+        [48, "갈라디아서", 6], [49, "에베소서", 6], [50, "빌립보서", 4], [51, "골로새서", 4],
+        [52, "데살로니가전서", 5], [53, "데살로니가후서", 3], [54, "디모데전서", 6], [55, "디모데후서", 4],
+        [56, "디도서", 3], [57, "빌레몬서", 1], [58, "히브리서", 13], [59, "야고보서", 5],
+        [60, "베드로전서", 5], [61, "베드로후서", 3], [62, "요한일서", 5], [63, "요한이서", 1],
+        [64, "요한삼서", 1], [65, "유다서", 1], [66, "요한계시록", 22]
+      ];
+
+      const ALL_CHAPTERS = [];
+      let JOB_31_INDEX = 0;
+      for (const [bookNum, name, count] of BIBLE_BOOKS) {
+        for (let chap = 1; chap <= count; chap++) {
+          if (bookNum === 18 && chap === 31) JOB_31_INDEX = ALL_CHAPTERS.length;
+          ALL_CHAPTERS.push({ bookNum, bookName: name, chap });
+        }
+      }
+      const TOTAL_CHAPTERS = ALL_CHAPTERS.length;
+
+      function getKstToday() {
+        const now = new Date();
+        const kstStr = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Seoul",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).format(now);
+        return kstStr;
+      }
+
+      function parseYmd(ymd) {
+        const [y, m, d] = ymd.split("-").map(Number);
+        return Date.UTC(y, m - 1, d);
+      }
+
+      function addDaysYmd(ymd, delta) {
+        const ms = parseYmd(ymd) + delta * 86400000;
+        const dt = new Date(ms);
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(dt.getUTCDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      const START_DATE = "2026-12-07";
+
+      function getTodayDayNumber() {
+        const todayYmd = getKstToday();
+        const diffDays = Math.floor((parseYmd(todayYmd) - parseYmd(START_DATE)) / 86400000);
+        return Math.max(1, diffDays + 1);
+      }
+
+      let todayDay = getTodayDayNumber();
+      let currentDay = todayDay;
+      let deferredPrompt = null;
+
+      const dateLine = document.getElementById("dateLine");
+      const mainTitle = document.getElementById("mainTitle");
+      const streakBadge = document.getElementById("streakBadge");
+      const prevBtn = document.getElementById("prevBtn");
+      const todayBtn = document.getElementById("todayBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const fontDownBtn = document.getElementById("fontDownBtn");
+      const fontUpBtn = document.getElementById("fontUpBtn");
+      const installBtn = document.getElementById("installBtn");
+      const installModal = document.getElementById("installModal");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      const chapPills = document.getElementById("chapPills");
+      const contentArea = document.getElementById("contentArea");
+      const completeBox = document.getElementById("completeBox");
+      const completeTitle = document.getElementById("completeTitle");
+      const completeDesc = document.getElementById("completeDesc");
+      const completeBtn = document.getElementById("completeBtn");
+
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        installBtn.style.display = "none";
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+
+      installBtn.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          return;
+        }
+        installModal.classList.add("open");
+      });
+
+      closeModalBtn.addEventListener("click", () => {
+        installModal.classList.remove("open");
+      });
+
+      installModal.addEventListener("click", (e) => {
+        if (e.target === installModal) {
+          installModal.classList.remove("open");
+        }
+      });
+
+      function formatKoreanDate(isoDate) {
+        const [y, m, d] = isoDate.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+        return `${y}년 ${m}월 ${d}일 (${weekdays[dt.getDay()]})`;
+      }
+
+      function countCompletedDays() {
+        let count = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("read_day_")) count++;
+        }
+        return count;
+      }
+
+      function isDayDone(dayNum) {
+        return Boolean(localStorage.getItem("read_day_" + dayNum));
+      }
+
+      function updateCompleteUI() {
+        const done = isDayDone(currentDay);
+        completeBox.style.display = "flex";
+        completeBox.classList.toggle("done", done);
+        if (done) {
+          completeTitle.textContent = "오늘 말씀 읽기를 마쳤습니다";
+          completeDesc.textContent = "기록이 저장되었습니다. 내일 다음 두 장으로 이어집니다.";
+          completeBtn.textContent = "완료 취소";
+        } else {
+          completeTitle.textContent = "오늘의 두 장 읽기";
+          completeDesc.textContent = "다 읽으셨으면 아래 버튼을 눌러 표시해 두세요.";
+          completeBtn.textContent = "읽기 완료";
+        }
+        streakBadge.textContent = `통독 ${countCompletedDays()}일`;
+      }
+
+      function cleanVerseText(raw) {
+        return String(raw || "")
+          .replace(/<br\s*\/?>/gi, " ")
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      async function fetchChapter(bookInfo) {
+        const cacheKey = `chap_cache_v1_${bookInfo.bookNum}_${bookInfo.chap}`;
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          try {
+            return JSON.parse(cached);
+          } catch (_) {}
+        }
+        const url = `https://bolls.life/get-text/RNKSV/${bookInfo.bookNum}/${bookInfo.chap}/`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const verses = await res.json();
+        const data = {
+          bookNum: bookInfo.bookNum,
+          bookName: bookInfo.bookName,
+          chap: bookInfo.chap,
+          title: `${bookInfo.bookName} ${bookInfo.chap}장`,
+          verses: verses.map((v) => ({
+            num: v.verse,
+            text: cleanVerseText(v.text)
+          }))
+        };
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(data));
+        } catch (_) {}
+        return data;
+      }
+
+      function getDayPlan(dayNum) {
+        const idx1 = (JOB_31_INDEX + (dayNum - 1) * 2) % TOTAL_CHAPTERS;
+        const idx2 = (idx1 + 1) % TOTAL_CHAPTERS;
+        const c1 = ALL_CHAPTERS[idx1];
+        const c2 = ALL_CHAPTERS[idx2];
+        const rangeLabel = c1.bookNum === c2.bookNum
+          ? `${c1.bookName} ${c1.chap}–${c2.chap}장`
+          : `${c1.bookName} ${c1.chap}장 · ${c2.bookName} ${c2.chap}장`;
+        return {
+          day: dayNum,
+          date: addDaysYmd(START_DATE, dayNum - 1),
+          rangeLabel,
+          targets: [c1, c2]
+        };
+      }
+
+      function renderChapters(plan, chapters) {
+        dateLine.textContent = `${formatKoreanDate(plan.date)} · ${plan.day}일차`;
+        mainTitle.textContent = plan.rangeLabel;
+
+        chapPills.innerHTML = "";
+        chapters.forEach((ch, idx) => {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "chap-pill" + (idx === 0 ? " active" : "");
+          pill.textContent = ch.title;
+          pill.addEventListener("click", () => {
+            document.querySelectorAll(".chap-pill").forEach((el) => el.classList.remove("active"));
+            pill.classList.add("active");
+            const target = document.getElementById("chapter-" + idx);
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          chapPills.appendChild(pill);
+        });
+
+        contentArea.innerHTML = "";
+        chapters.forEach((ch, idx) => {
+          const block = document.createElement("article");
+          block.className = "chapter-block";
+          block.id = "chapter-" + idx;
+
+          const head = document.createElement("div");
+          head.className = "chapter-head";
+
+          const h2 = document.createElement("h2");
+          h2.className = "chapter-title";
+          h2.textContent = ch.title;
+
+          const sub = document.createElement("span");
+          sub.className = "chapter-sub";
+          sub.textContent = `새번역 · ${ch.verses.length}절`;
+
+          head.appendChild(h2);
+          head.appendChild(sub);
+          block.appendChild(head);
+
+          const versesWrap = document.createElement("div");
+          versesWrap.className = "verses";
+          ch.verses.forEach((v) => {
+            const p = document.createElement("p");
+            p.className = "verse";
+            const num = document.createElement("span");
+            num.className = "verse-num";
+            num.textContent = String(v.num);
+            p.appendChild(num);
+            p.appendChild(document.createTextNode(v.text));
+            versesWrap.appendChild(p);
+          });
+
+          block.appendChild(versesWrap);
+          contentArea.appendChild(block);
+        });
+
+        prevBtn.disabled = currentDay <= 1;
+        todayBtn.disabled = currentDay === todayDay;
+        updateCompleteUI();
+      }
+
+      async function loadDay(dayNum) {
+        currentDay = Math.max(1, dayNum);
+        const plan = getDayPlan(currentDay);
+        dateLine.textContent = `${formatKoreanDate(plan.date)} · ${plan.day}일차`;
+        mainTitle.textContent = plan.rangeLabel;
+        contentArea.innerHTML = '<div class="loading">말씀을 불러오는 중입니다...</div>';
+        completeBox.style.display = "none";
+        prevBtn.disabled = currentDay <= 1;
+        todayBtn.disabled = currentDay === todayDay;
+
+        try {
+          const chapters = await Promise.all(plan.targets.map(fetchChapter));
+          renderChapters(plan, chapters);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          contentArea.innerHTML = `<div class="error-box">말씀을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.<br><button class="btn" id="retryBtn" type="button">다시 불러오기</button></div>`;
+          const retryBtn = document.getElementById("retryBtn");
+          if (retryBtn) retryBtn.addEventListener("click", () => loadDay(currentDay));
+        }
+      }
+
+      prevBtn.addEventListener("click", () => {
+        if (currentDay > 1) loadDay(currentDay - 1);
+      });
+
+      nextBtn.addEventListener("click", () => {
+        loadDay(currentDay + 1);
+      });
+
+      todayBtn.addEventListener("click", () => {
+        loadDay(todayDay);
+      });
+
+      fontDownBtn.addEventListener("click", () => {
+        if (fontIdx > 0) {
+          fontIdx--;
+          localStorage.setItem("font_size_idx", String(fontIdx));
+          applyFontSize();
+        }
+      });
+
+      fontUpBtn.addEventListener("click", () => {
+        if (fontIdx < FONT_SIZES.length - 1) {
+          fontIdx++;
+          localStorage.setItem("font_size_idx", String(fontIdx));
+          applyFontSize();
+        }
+      });
+
+      completeBtn.addEventListener("click", () => {
+        const key = "read_day_" + currentDay;
+        if (isDayDone(currentDay)) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, getKstToday());
+        }
+        updateCompleteUI();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          const latestToday = getTodayDayNumber();
+          if (latestToday !== todayDay) {
+            todayDay = latestToday;
+            loadDay(todayDay);
+          }
+        }
+      });
+
+      loadDay(todayDay);
+    })();
+  </script>
+</body>
+</html>
