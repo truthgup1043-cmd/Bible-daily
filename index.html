@@ -925,7 +925,10 @@
           return;
         }
         updateDayInfo(plan);
-        loadDay(todayDay);
+        // ?day=37 처럼 특정 날짜를 바로 열 수 있다 (없으면 오늘)
+        const asked = parseInt(new URLSearchParams(location.search).get("day") || "", 10);
+        const startDay = Number.isFinite(asked) && asked >= 1 ? asked : todayDay;
+        loadDay(startDay);
       }
 
       init();
