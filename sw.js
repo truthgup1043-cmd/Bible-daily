@@ -1,10 +1,11 @@
-const CACHE_NAME = "bible-daily-v2";
+const CACHE_NAME = "bible-daily-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./data/plan.json"
 ];
 
 self.addEventListener("install", (event) => {

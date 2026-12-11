@@ -122,6 +122,23 @@
       line-height: 1.25;
     }
 
+    .weekend-note {
+      margin: 0 0 14px 0;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--done-soft);
+      border: 1px solid var(--done);
+      color: var(--done);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+    }
+
+    .weekend-note[hidden] {
+      display: none;
+    }
+
     .controls {
       display: flex;
       flex-wrap: wrap;
@@ -429,12 +446,14 @@
   <main class="app">
     <header class="header">
       <div class="meta-row">
-        <span class="badge">새번역 · 하루 두 장</span>
+        <span class="badge">표준새번역 · 평일 통독</span>
         <span class="streak-badge" id="streakBadge">통독 0일</span>
       </div>
       <div class="date-line" id="dateLine">불러오는 중...</div>
       <h1 class="main-title" id="mainTitle">하루 두 장 성경</h1>
     </header>
+
+    <div class="weekend-note" id="weekendNote" hidden></div>
 
     <section class="controls" aria-label="날짜 및 글자 크기 조절">
       <div class="nav-group">
@@ -466,7 +485,7 @@
       <span>✓ 오늘 말씀 통독 완료</span>
     </div>
 
-    <p class="footer-note">표준새번역 성경 · 매일 자정 다음 두 장으로 넘어갑니다.</p>
+    <p class="footer-note">표준새번역 성경 · 평일(월–금) 두 장씩, 시편은 네 편 · 주말은 쉬어갑니다.</p>
   </main>
 
   <div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
@@ -496,46 +515,25 @@
       }
       applyFontSize();
 
-      // 성경 66권 (책 번호 1~66, 한국어 책명, 장 수)
-      const BIBLE_BOOKS = [
-        [1, "gen", "창세기", 50], [2, "exo", "출애굽기", 40], [3, "lev", "레위기", 27], [4, "num", "민수기", 36],
-        [5, "deu", "신명기", 34], [6, "jos", "여호수아", 24], [7, "jdg", "사사기", 21], [8, "rut", "룻기", 4],
-        [9, "1sa", "사무엘상", 31], [10, "2sa", "사무엘하", 24], [11, "1ki", "열왕기상", 22], [12, "2ki", "열왕기하", 25],
-        [13, "1ch", "역대상", 29], [14, "2ch", "역대하", 36], [15, "ezr", "에스라", 10], [16, "neh", "느헤미야", 13],
-        [17, "est", "에스더", 10], [18, "job", "욥기", 42], [19, "psa", "시편", 150], [20, "pro", "잠언", 31],
-        [21, "ecc", "전도서", 12], [22, "sng", "아가", 8], [23, "isa", "이사야", 66], [24, "jer", "예레미야", 52],
-        [25, "lam", "예레미야애가", 5], [26, "ezk", "에스겔", 48], [27, "dan", "다니엘", 12], [28, "hos", "호세아", 14],
-        [29, "jol", "요엘", 3], [30, "amo", "아모스", 9], [31, "oba", "오바댜", 1], [32, "jon", "요나", 4],
-        [33, "mic", "미가", 7], [34, "nam", "나훔", 3], [35, "hab", "하박국", 3], [36, "zep", "스바냐", 3],
-        [37, "hag", "학개", 2], [38, "zec", "스가랴", 14], [39, "mal", "말라기", 4],
-        [40, "mat", "마태복음", 28], [41, "mrk", "마가복음", 16], [42, "luk", "누가복음", 24], [43, "jhn", "요한복음", 21],
-        [44, "act", "사도행전", 28], [45, "rom", "로마서", 16], [46, "1co", "고린도전서", 16], [47, "2co", "고린도후서", 13],
-        [48, "gal", "갈라디아서", 6], [49, "eph", "에베소서", 6], [50, "php", "빌립보서", 4], [51, "col", "골로새서", 4],
-        [52, "1th", "데살로니가전서", 5], [53, "2th", "데살로니가후서", 3], [54, "1ti", "디모데전서", 6], [55, "2ti", "디모데후서", 4],
-        [56, "tit", "디도서", 3], [57, "phm", "빌레몬서", 1], [58, "heb", "히브리서", 13], [59, "jas", "야고보서", 5],
-        [60, "1pe", "베드로전서", 5], [61, "2pe", "베드로후서", 3], [62, "1jn", "요한일서", 5], [63, "2jn", "요한이서", 1],
-        [64, "3jn", "요한삼서", 1], [65, "jud", "유다서", 1], [66, "rev", "요한계시록", 22]
-      ];
+      const START_DATE = "2026-12-07"; // 월요일 = Day 1 (욥기 31–32장)
 
-      const ALL_CHAPTERS = [];
-      let JOB_31_INDEX = 0;
-      for (const [bookNum, code, name, count] of BIBLE_BOOKS) {
-        for (let chap = 1; chap <= count; chap++) {
-          if (bookNum === 18 && chap === 31) JOB_31_INDEX = ALL_CHAPTERS.length;
-          ALL_CHAPTERS.push({ bookNum, code, bookName: name, chap });
+      // 예전 버전(bolls.life 개역한글) 본문 캐시는 지운다.
+      (function dropLegacyCache() {
+        const stale = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith("chap_cache_v1_") || k.startsWith("chap_cache_v2_"))) stale.push(k);
         }
-      }
-      const TOTAL_CHAPTERS = ALL_CHAPTERS.length;
+        stale.forEach((k) => localStorage.removeItem(k));
+      })();
 
       function getKstToday() {
-        const now = new Date();
-        const kstStr = new Intl.DateTimeFormat("en-CA", {
+        return new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Seoul",
           year: "numeric",
           month: "2-digit",
           day: "2-digit"
-        }).format(now);
-        return kstStr;
+        }).format(new Date());
       }
 
       function parseYmd(ymd) {
@@ -544,25 +542,137 @@
       }
 
       function addDaysYmd(ymd, delta) {
-        const ms = parseYmd(ymd) + delta * 86400000;
-        const dt = new Date(ms);
+        const dt = new Date(parseYmd(ymd) + delta * 86400000);
         const y = dt.getUTCFullYear();
         const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
         const d = String(dt.getUTCDate()).padStart(2, "0");
         return `${y}-${m}-${d}`;
       }
 
-      const START_DATE = "2026-12-07";
-
-      function getTodayDayNumber() {
-        const todayYmd = getKstToday();
-        const diffDays = Math.floor((parseYmd(todayYmd) - parseYmd(START_DATE)) / 86400000);
-        return Math.max(1, diffDays + 1);
+      // 월=0 … 일=6
+      function weekdayMon0(ymd) {
+        return (new Date(parseYmd(ymd)).getUTCDay() + 6) % 7;
       }
 
-      let todayDay = getTodayDayNumber();
-      let currentDay = todayDay;
-      let deferredPrompt = null;
+      // 주말이면 null, 평일이면 Day 번호(1부터)
+      function dayNumberForDate(ymd) {
+        const diff = Math.floor((parseYmd(ymd) - parseYmd(START_DATE)) / 86400000);
+        if (diff < 0) return 1;
+        const weeks = Math.floor(diff / 7);
+        const rem = diff % 7;
+        if (rem >= 5) return null;
+        return weeks * 5 + rem + 1;
+      }
+
+      let plan = null;
+      let todayDay = 1;
+      let currentDay = 1;
+      let todayIsWeekend = false;
+      let nextReadingDate = null;
+      let totalDays = 0;
+
+      const bookDataCache = {};
+
+      function loadBookData(code) {
+        if (!bookDataCache[code]) {
+          bookDataCache[code] = fetch(`./data/${code}.json`, { cache: "no-cache" })
+            .then((res) => {
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              return res.json();
+            })
+            .catch((err) => {
+              delete bookDataCache[code];
+              throw err;
+            });
+        }
+        return bookDataCache[code];
+      }
+
+      function buildChapter(part, allItems) {
+        const vStart = part.start == null ? null : part.start;
+        const vEnd = part.end == null ? null : part.end;
+        const items = [];
+        let verseCount = 0;
+        for (const it of allItems) {
+          if (it[0] === "h") {
+            if (vStart === null) items.push({ type: "heading", text: it[1] });
+            continue;
+          }
+          const num = it[1];
+          const numEnd = it.length > 3 ? it[3] : num;
+          if (vStart !== null && (numEnd < vStart || num > vEnd)) continue;
+          verseCount += numEnd - num + 1;
+          items.push({ type: "verse", num: num, numEnd: numEnd !== num ? numEnd : null, text: it[2] });
+        }
+        const unit = part.code === "psa" ? "편" : "장";
+        let title = `${part.name} ${part.chap}${unit}`;
+        if (vStart !== null) title += ` (${vStart}–${vEnd}절)`;
+        return { title: title, verseCount: verseCount, items: items };
+      }
+
+      async function fetchChapter(part) {
+        const book = await loadBookData(part.code);
+        const allItems = book && book.chapters ? book.chapters[String(part.chap)] : null;
+        if (!allItems || !allItems.length) {
+          const err = new Error("chapter-missing");
+          err.chapterMissing = true;
+          throw err;
+        }
+        return buildChapter(part, allItems);
+      }
+
+      function getDayPlan(dayNum) {
+        const entry = plan.days[Math.min(Math.max(dayNum, 1), plan.days.length) - 1];
+        return {
+          day: entry.day,
+          date: entry.date,
+          rangeLabel: entry.label,
+          parts: entry.parts
+        };
+      }
+
+      function formatKoreanDate(isoDate) {
+        const [y, m, d] = isoDate.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+        return `${y}년 ${m}월 ${d}일 (${weekdays[dt.getDay()]})`;
+      }
+
+      function formatShortDate(isoDate) {
+        const [, m, d] = isoDate.split("-").map(Number);
+        const dt = new Date(Number(isoDate.slice(0, 4)), m - 1, d);
+        const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+        return `${m}월 ${d}일 (${weekdays[dt.getDay()]})`;
+      }
+
+      function countCompletedDays() {
+        let count = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("read_day_")) count++;
+        }
+        return count;
+      }
+
+      function isDayDone(dayNum) {
+        return Boolean(localStorage.getItem("read_day_" + dayNum));
+      }
+
+      function updateCompleteUI() {
+        const done = isDayDone(currentDay);
+        completeBox.style.display = "flex";
+        completeBox.classList.toggle("done", done);
+        if (done) {
+          completeTitle.textContent = "오늘 말씀 읽기를 마쳤습니다";
+          completeDesc.textContent = "기록이 저장되었습니다. 다음 읽는 날로 이어집니다.";
+          completeBtn.textContent = "완료 취소";
+        } else {
+          completeTitle.textContent = "오늘의 말씀 읽기";
+          completeDesc.textContent = "다 읽으셨으면 아래 버튼을 눌러 표시해 두세요.";
+          completeBtn.textContent = "읽기 완료";
+        }
+        streakBadge.textContent = `통독 ${countCompletedDays()}일`;
+      }
 
       const dateLine = document.getElementById("dateLine");
       const mainTitle = document.getElementById("mainTitle");
@@ -583,11 +693,15 @@
       const completeTitle = document.getElementById("completeTitle");
       const completeDesc = document.getElementById("completeDesc");
       const completeBtn = document.getElementById("completeBtn");
+      const weekendNote = document.getElementById("weekendNote");
 
-      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
       if (isStandalone) {
         installBtn.style.display = "none";
       }
+
+      let deferredPrompt = null;
 
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
@@ -627,131 +741,39 @@
         }
       });
 
-      function formatKoreanDate(isoDate) {
-        const [y, m, d] = isoDate.split("-").map(Number);
-        const dt = new Date(y, m - 1, d);
-        const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
-        return `${y}년 ${m}월 ${d}일 (${weekdays[dt.getDay()]})`;
-      }
-
-      function countCompletedDays() {
-        let count = 0;
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith("read_day_")) count++;
-        }
-        return count;
-      }
-
-      function isDayDone(dayNum) {
-        return Boolean(localStorage.getItem("read_day_" + dayNum));
-      }
-
-      function updateCompleteUI() {
-        const done = isDayDone(currentDay);
-        completeBox.style.display = "flex";
-        completeBox.classList.toggle("done", done);
-        if (done) {
-          completeTitle.textContent = "오늘 말씀 읽기를 마쳤습니다";
-          completeDesc.textContent = "기록이 저장되었습니다. 내일 다음 두 장으로 이어집니다.";
-          completeBtn.textContent = "완료 취소";
+      function updateDayInfo(plan) {
+        const today = getKstToday();
+        const direct = dayNumberForDate(today);
+        todayIsWeekend = direct === null;
+        let day;
+        if (todayIsWeekend) {
+          const dow = weekdayMon0(today); // 토=5, 일=6
+          const back = dow === 5 ? 1 : 2;
+          day = dayNumberForDate(addDaysYmd(today, -back));
+          nextReadingDate = addDaysYmd(today, dow === 5 ? 2 : 1);
         } else {
-          completeTitle.textContent = "오늘의 두 장 읽기";
-          completeDesc.textContent = "다 읽으셨으면 아래 버튼을 눌러 표시해 두세요.";
-          completeBtn.textContent = "읽기 완료";
+          day = direct;
+          nextReadingDate = null;
         }
-        streakBadge.textContent = `통독 ${countCompletedDays()}일`;
+        todayDay = Math.min(Math.max(day || 1, 1), totalDays);
+
+        if (weekendNote) {
+          if (todayIsWeekend) {
+            weekendNote.hidden = false;
+            weekendNote.innerHTML =
+              `🌿 주말은 쉬어가는 날이에요 · 다음 읽기: <strong>월요일 ${formatShortDate(nextReadingDate)}</strong>`;
+          } else {
+            weekendNote.hidden = true;
+            weekendNote.textContent = "";
+          }
+        }
       }
 
-      function cleanVerseText(raw) {
-        return String(raw || "")
-          .replace(/<br\s*\/?>/gi, " ")
-          .replace(/<[^>]+>/g, "")
-          .replace(/\s+/g, " ")
-          .trim();
-      }
-
-      const CACHE_PREFIX = "chap_cache_v2_";
-
-      // 이전 버전(bolls.life 개역한글) 캐시는 지운다.
-      (function dropLegacyCache() {
-        const stale = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith("chap_cache_v1_")) stale.push(k);
-        }
-        stale.forEach((k) => localStorage.removeItem(k));
-      })();
-
-      const bookDataCache = {};
-
-      function loadBookData(code) {
-        if (!bookDataCache[code]) {
-          bookDataCache[code] = fetch(`./data/${code}.json`, { cache: "no-cache" })
-            .then((res) => {
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              return res.json();
-            })
-            .catch((err) => {
-              delete bookDataCache[code];
-              throw err;
-            });
-        }
-        return bookDataCache[code];
-      }
-
-      async function fetchChapter(bookInfo) {
-        const cacheKey = `${CACHE_PREFIX}${bookInfo.bookNum}_${bookInfo.chap}`;
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
-          try {
-            const parsed = JSON.parse(cached);
-            if (parsed && Array.isArray(parsed.items) && parsed.items.length) return parsed;
-          } catch (_) {}
-        }
-
-        const book = await loadBookData(bookInfo.code);
-        const items = book && book.chapters ? book.chapters[String(bookInfo.chap)] : null;
-        if (!items || !items.length) {
-          const err = new Error("chapter-missing");
-          err.chapterMissing = true;
-          throw err;
-        }
-
-        const data = {
-          bookNum: bookInfo.bookNum,
-          bookName: bookInfo.bookName,
-          chap: bookInfo.chap,
-          title: `${bookInfo.bookName} ${bookInfo.chap}장`,
-          items: items.map((it) =>
-            it[0] === "h" ? ["h", String(it[1] || "")] : ["v", Number(it[1]), cleanVerseText(it[2])]
-          )
-        };
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify(data));
-        } catch (_) {}
-        return data;
-      }
-
-      function getDayPlan(dayNum) {
-        const idx1 = (JOB_31_INDEX + (dayNum - 1) * 2) % TOTAL_CHAPTERS;
-        const idx2 = (idx1 + 1) % TOTAL_CHAPTERS;
-        const c1 = ALL_CHAPTERS[idx1];
-        const c2 = ALL_CHAPTERS[idx2];
-        const rangeLabel = c1.bookNum === c2.bookNum
-          ? `${c1.bookName} ${c1.chap}–${c2.chap}장`
-          : `${c1.bookName} ${c1.chap}장 · ${c2.bookName} ${c2.chap}장`;
-        return {
-          day: dayNum,
-          date: addDaysYmd(START_DATE, dayNum - 1),
-          rangeLabel,
-          targets: [c1, c2]
-        };
-      }
-
-      function renderChapters(plan, chapters) {
-        dateLine.textContent = `${formatKoreanDate(plan.date)} · ${plan.day}일차`;
-        mainTitle.textContent = plan.rangeLabel;
+      function renderChapters(dayPlan, chapters) {
+        const isToday = dayPlan.day === todayDay;
+        const weekendSuffix = todayIsWeekend && isToday ? " · 금요일 본문" : isToday ? " · 오늘 본문" : "";
+        dateLine.textContent = `Day ${dayPlan.day} · ${formatKoreanDate(dayPlan.date)}${weekendSuffix}`;
+        mainTitle.textContent = dayPlan.rangeLabel;
 
         chapPills.innerHTML = "";
         chapters.forEach((ch, idx) => {
@@ -781,11 +803,9 @@
           h2.className = "chapter-title";
           h2.textContent = ch.title;
 
-          const verseItems = ch.items.filter((it) => it[0] === "v");
-
           const sub = document.createElement("span");
           sub.className = "chapter-sub";
-          sub.textContent = `새번역 · ${verseItems.length}절`;
+          sub.textContent = `표준새번역 · ${ch.verseCount}절`;
 
           head.appendChild(h2);
           head.appendChild(sub);
@@ -793,11 +813,11 @@
 
           const versesWrap = document.createElement("div");
           versesWrap.className = "verses";
-          ch.items.forEach((it) => {
-            if (it[0] === "h") {
+          ch.items.forEach((item) => {
+            if (item.type === "heading") {
               const h3 = document.createElement("div");
               h3.className = "verse-heading";
-              h3.textContent = it[1];
+              h3.textContent = item.text;
               versesWrap.appendChild(h3);
               return;
             }
@@ -805,9 +825,9 @@
             p.className = "verse";
             const num = document.createElement("span");
             num.className = "verse-num";
-            num.textContent = String(it[1]);
+            num.textContent = item.numEnd ? `${item.num}-${item.numEnd}` : String(item.num);
             p.appendChild(num);
-            p.appendChild(document.createTextNode(it[2]));
+            p.appendChild(document.createTextNode(item.text));
             versesWrap.appendChild(p);
           });
 
@@ -821,23 +841,24 @@
       }
 
       async function loadDay(dayNum) {
-        currentDay = Math.max(1, dayNum);
-        const plan = getDayPlan(currentDay);
-        dateLine.textContent = `${formatKoreanDate(plan.date)} · ${plan.day}일차`;
-        mainTitle.textContent = plan.rangeLabel;
+        currentDay = Math.min(Math.max(1, dayNum), totalDays);
+        const dayPlan = getDayPlan(currentDay);
+        dateLine.textContent = `Day ${dayPlan.day} · ${formatKoreanDate(dayPlan.date)} · ${dayPlan.rangeLabel}`;
+        mainTitle.textContent = dayPlan.rangeLabel;
         contentArea.innerHTML = '<div class="loading">말씀을 불러오는 중입니다...</div>';
         completeBox.style.display = "none";
         prevBtn.disabled = currentDay <= 1;
         todayBtn.disabled = currentDay === todayDay;
 
         try {
-          const chapters = await Promise.all(plan.targets.map(fetchChapter));
-          renderChapters(plan, chapters);
+          const chapters = await Promise.all(dayPlan.parts.map(fetchChapter));
+          renderChapters(dayPlan, chapters);
           window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (err) {
-          const msg = err && err.chapterMissing
-            ? "이 본문은 아직 준비 중입니다. 새번역 본문을 채우는 중이니 잠시 뒤에 다시 열어 주세요."
-            : "말씀을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
+          const msg =
+            err && err.chapterMissing
+              ? "이 본문은 아직 준비 중입니다. 새번역 본문을 채우는 중이니 잠시 뒤에 다시 열어 주세요."
+              : "말씀을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
           contentArea.innerHTML = `<div class="error-box">${msg}<br><button class="btn" id="retryBtn" type="button">다시 불러오기</button></div>`;
           const retryBtn = document.getElementById("retryBtn");
           if (retryBtn) retryBtn.addEventListener("click", () => loadDay(currentDay));
@@ -849,7 +870,7 @@
       });
 
       nextBtn.addEventListener("click", () => {
-        loadDay(currentDay + 1);
+        if (currentDay < totalDays) loadDay(currentDay + 1);
       });
 
       todayBtn.addEventListener("click", () => {
@@ -884,15 +905,30 @@
 
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
-          const latestToday = getTodayDayNumber();
+          const latestToday = dayNumberForDate(getKstToday());
+          updateDayInfo(plan);
           if (latestToday !== todayDay) {
-            todayDay = latestToday;
             loadDay(todayDay);
           }
         }
       });
 
-      loadDay(todayDay);
+      async function init() {
+        try {
+          const res = await fetch("./data/plan.json", { cache: "no-cache" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          plan = await res.json();
+          totalDays = plan.days.length;
+        } catch (err) {
+          contentArea.innerHTML =
+            '<div class="error-box">읽기 일정을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div>';
+          return;
+        }
+        updateDayInfo(plan);
+        loadDay(todayDay);
+      }
+
+      init();
     })();
   </script>
 </body>
